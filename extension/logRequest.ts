@@ -60,6 +60,17 @@ function getBasePath(url: string): string {
   return new URL(url).pathname.replace(/[A-Z]\.png$/, '');
 }
 
+// 解析阿里云 OSS 裁剪参数里的原图坐标（x-oss-process=image/crop,x_..,y_..,w_..,h_..）。
+// 答题卡是分栏排版：先填满当前栏、放不下再溢出到下一栏，所以按「先栏(x)、后行(y)」
+// 即可还原阅读顺序。无裁剪参数（整图 / 五岳按 A.png、B.png 分页）时返回 null，交给文件名兜底。
+function cropPos(url: string): { x: number; y: number } | null {
+  const p = new URL(url).searchParams.get("x-oss-process");
+  if (!p) return null;
+  const x = /x_(\d+)/.exec(p);
+  const y = /y_(\d+)/.exec(p);
+  return x && y ? { x: Number(x[1]), y: Number(y[1]) } : null;
+}
+
 export function getGroupKey(url: string, count: number): string {
   const u = new URL(url);
   if (count > 1 && /[A-Z]\.png$/.test(u.pathname))
@@ -176,7 +187,15 @@ chrome.debugger.onEvent.addListener(async (source, method, rawParams) => {
 
       const matched = [...urlResponseMap.entries()]
         .filter(([k]) => new URL(k).pathname.startsWith(base))
-        .sort(([a], [b]) => new URL(a).pathname.localeCompare(new URL(b).pathname));
+        .sort(([a], [b]) => {
+          // 优先按切片在原图上的坐标排：先栏(x)、后行(y)，对应答题卡「左栏填满→下一栏」的
+          // 阅读顺序；同一 pathname 的多个 crop（一题被切成多块）坐标能区分，避免依赖网络到达顺序。
+          const ca = cropPos(a);
+          const cb = cropPos(b);
+          if (ca && cb) return ca.x - cb.x || ca.y - cb.y;
+          // 任一切片没有裁剪坐标（整图或多页 A.png/B.png）→ 回退原文件名字母序。
+          return new URL(a).pathname.localeCompare(new URL(b).pathname);
+        });
 
       if (matched.length >= count && !entry.lock) {
         entry.lock = true;
