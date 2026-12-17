@@ -52,17 +52,39 @@ export async function pullSettings(): Promise<void> {
   }
 }
 
-async function pushSettingsNow(): Promise<void> {
+// 推送串行化：同一时刻只允许一个 saveSettings 在途。慢网下防抖只延迟请求开始、
+// 不串行在途请求，「先发后到」会让旧状态覆盖云端新状态。串行 + 在途期间有新编辑
+// （dirty）就补推一轮，且每轮现读本地，保证最终落云端的必然是最新状态。
+let pushing = false;
+let dirty = false;
+
+async function readPayload(): Promise<Partial<SyncPayload>> {
   // 传可变数组副本：storage.ts 的 KT 类型要求可变数组，readonly SYNC_KEYS 不满足
   const local = await chromeStorageLocalGet([...SYNC_KEYS]);
-  const payload: Partial<SyncPayload> = {
+  return {
     [storageKeys.AI_MODEL]: local[storageKeys.AI_MODEL],
     [storageKeys.CRITERIA_CONFIG]: local[storageKeys.CRITERIA_CONFIG],
     [storageKeys.AI_DELAY]: local[storageKeys.AI_DELAY],
     [storageKeys.AI_RESULT_FONT_SIZE]: local[storageKeys.AI_RESULT_FONT_SIZE],
     [storageKeys.QUESTION_TYPE]: local[storageKeys.QUESTION_TYPE],
   };
-  await api.userSettings.saveSettings({ data: payload });
+}
+
+async function pushSettingsNow(): Promise<void> {
+  if (pushing) {
+    // 已有在途：标记待补推，等它完成后由循环再推一轮最新状态。
+    dirty = true;
+    return;
+  }
+  pushing = true;
+  try {
+    do {
+      dirty = false;
+      await api.userSettings.saveSettings({ data: await readPayload() });
+    } while (dirty);
+  } finally {
+    pushing = false;
+  }
 }
 
 export function setupSettingsSync(): void {
@@ -79,7 +101,16 @@ export function setupSettingsSync(): void {
       if (pushTimer) clearTimeout(pushTimer);
       pushTimer = setTimeout(() => {
         pushSettingsNow().catch((e) => console.error("[settingsSync] push failed:", e));
-      }, 1000);
+      }, 3000);
     }
   });
 }
+
+// SW 被回收前若还有未推的改动（防抖中），立即补推一次，避免防抖调长后
+// 最后一次编辑赶不上登录拉取（登录时 pullSettings 会用云端覆盖本地）。
+// 注意 onSuspend 无法可靠 await，这里只能尽力发起；本地存储本就是即时写，
+// 即使没推成，本地不丢，最多云端旧一点，下次编辑/登录会再同步。
+chrome.runtime.onSuspend.addListener(() => {
+  if (pushTimer) clearTimeout(pushTimer);
+  pushSettingsNow().catch((e) => console.error("[settingsSync] onSuspend push failed:", e));
+});
