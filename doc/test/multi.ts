@@ -1,8 +1,8 @@
-import { imageSrc } from "./imageSrc.js";
+import { imagePartsA, imagePartsB } from "./imageSrc.js";
 
-const originals = imageSrc.filter(s => /image\d\.png$/.test(s));
-const partA = originals.map(s => s.replace(/\.png$/, "A.png"));
-const partB = originals.map(s => s.replace(/\.png$/, "B.png"));
+const partA = imagePartsA;
+const partB = imagePartsB;
+const total = partA.length;
 
 const container = document.getElementById("imageContainer")!;
 const currentLabel = document.getElementById("currentLabel")!;
@@ -22,21 +22,21 @@ function render(i: number) {
       </div>
     </div>
   `;
-  currentLabel.textContent = `${i + 1} / ${originals.length}`;
+  currentLabel.textContent = `${i + 1} / ${total}`;
 }
 
 render(0);
 
 document.getElementById("prevBtn")!.onclick = () => {
-  index = (index - 1 + originals.length) % originals.length;
+  index = (index - 1 + total) % total;
   render(index);
 };
 document.getElementById("nextBtn")!.onclick = () => {
-  index = (index + 1) % originals.length;
+  index = (index + 1) % total;
   render(index);
 };
 document.getElementById("submitBtn")!.onclick = () => {
-  render(index = (index + 1) % originals.length);
+  render(index = (index + 1) % total);
 };
 
 document.addEventListener("customSubmit", () => {
