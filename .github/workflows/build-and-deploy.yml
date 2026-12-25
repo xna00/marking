@@ -1,4 +1,4 @@
-name: Build and Deploy to GitHub Pages
+name: Build and Release
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  build-and-deploy:
+  build-and-release:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -77,13 +77,18 @@ jobs:
           path: android/app/build/outputs/apk/*/*.apk
           if-no-files-found: error
 
-      - name: Deploy to GitHub Pages
-        if: github.ref == 'refs/heads/main'  # 仅 main push 部署；其他分支/PR 只构建不部署
-        uses: JamesIves/github-pages-deploy-action@v4.8.0
-        with:
-          branch: gh-pages  # 部署到gh-pages分支
-          folder: ./dist/doc  # 部署dist/doc目录
-          clean: true  # 清理目标分支上的旧文件
-
       - name: Show dist content
         run: tree ./dist
+
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RELEASE_VERSION=$(TZ=Asia/Shanghai date +%Y%m%d.%H%M%S)
+          gh release create "v$RELEASE_VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "marking $RELEASE_VERSION" \
+            --notes "自动发布：$RELEASE_VERSION (UTC+8) / 提交 $GITHUB_SHA" \
+            --latest \
+            dist/marking-release.tar.zst
