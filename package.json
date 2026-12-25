@@ -8,6 +8,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run typecheck && npm run build --workspaces --if-present",
     "postbuild": "node scripts/postbuild.ts",
+    "download-release": "node scripts/download-release.ts",
     "watch": "npm-watch",
     "cp": "./scripts/copyfiles.sh",
     "add-hash": "scripts/add-hash.ts",
