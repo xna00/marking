@@ -330,8 +330,8 @@ private fun MainScreen(
         }
 
         // 6. 更新就绪弹窗（仅 release：UpdateChecker 检查/下载完成后置 Ready）
-        when (val st = UpdateChecker.state) {
-            is UpdateChecker.State.Ready -> UpdateDialog(st.meta)
+        when (UpdateChecker.state) {
+            is UpdateChecker.State.Ready -> UpdateDialog()
             else -> {}
         }
     }
@@ -339,11 +339,11 @@ private fun MainScreen(
 
 /** 更新就绪弹窗：发现新版本 → 安装 / 关闭（下次启动重新检查）。 */
 @Composable
-private fun UpdateDialog(meta: UpdateChecker.UpdateMeta) {
+private fun UpdateDialog() {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = { UpdateChecker.dismiss() },
-        title = { Text("发现新版本 v${meta.apk?.versionName ?: ""}") },
+        title = { Text("发现新版本") },
         text = { Text("新版本已下载完成，是否安装？") },
         confirmButton = {
             TextButton(onClick = { UpdateChecker.install(context) }) { Text("安装") }
