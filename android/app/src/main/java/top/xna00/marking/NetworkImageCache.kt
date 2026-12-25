@@ -99,7 +99,12 @@ class NetworkImageCache(private val client: OkHttpClient) {
     private fun responseFor(d: Downloaded, url: String): WebResourceResponse {
         // 完整返回原始响应头（WebView 不缓存拦截响应，带缓存头无副作用，见实验）；
         // mimeType 参数取响应头 Content-Type（无则按 URL 扩展名推断）。
-        val mime = d.headers["Content-Type"]?.substringBefore(";") ?: mimeFor(url)
+        // headers 是从 OkHttp 复制出的普通 Map，查找会区分大小写；HTTP/2 的响应头通常为小写
+        // （content-type），因此这里显式忽略大小写，避免取不到真实 MIME。
+        val contentType = d.headers.entries
+            .firstOrNull { it.key.equals("Content-Type", true) }
+            ?.value
+        val mime = contentType?.substringBefore(";") ?: mimeFor(url)
         return WebResourceResponse(
             mime, null, 200, "OK", HashMap(d.headers), ByteArrayInputStream(d.bytes)
         )

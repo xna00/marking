@@ -27,6 +27,8 @@ let apk: { versionCode: number; versionName: string; downloadUrls: string[] } | 
 if (versionCode > 0 && versionName && fs.existsSync(APK_SRC)) {
   const apkName = `marking_${versionName}_${versionCode}.apk`;
   fs.copyFileSync(APK_SRC, `dist/doc/${apkName}`);
+  // 发布 tar 内额外保留一份固定中文名 APK，内容与版本化 APK 相同，便于直接分发安装。
+  fs.copyFileSync(APK_SRC, "dist/doc/改卷仙人.apk");
   apk = { versionCode, versionName, downloadUrls: [new URL(apkName, HOST).href] };
 }
 

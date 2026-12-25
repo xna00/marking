@@ -27,7 +27,8 @@ import java.util.concurrent.TimeUnit
  * 随机延迟 → 页面内注入结果卡片/打分框；切题时把上一条 markRecordId 记入待确认，
  * 随下一次 markImage 请求后缀提交服务端确认（与扩展完全一致，不单独调 confirmMark API）。
  *
- * 串行执行：页面脚本在 native 调 markHandled 前不会上报下一张图（对齐 content.ts poll await）。
+ * 并发执行：预评分/按需评分各自在独立线程进行，避免慢请求阻塞其他题目的预评分与
+ * 已就绪结果的展示；页面展示顺序仍由 content.js 的 markHandled 控制（对齐 content.ts poll await）。
  */
 class AutoGrader(
     context: Context,
@@ -52,7 +53,9 @@ class AutoGrader(
     private data class ConfirmRecord(val markRecordId: Long, val time: String)
 
     private val main = Handler(Looper.getMainLooper())
-    private val executor = Executors.newSingleThreadExecutor()
+    // 不限制并发的线程池：页面预加载图片一般不超过 5 张，各题评分请求可并行等待网络，
+    // 避免单个慢请求占住单线程 executor，阻塞后续预评分和已就绪结果的展示。
+    private val executor = Executors.newCachedThreadPool()
     private val stateLock = Any()
     private val pendingRecordIds = mutableListOf<ConfirmRecord>()
     private var lastMarkRecordId: Long? = null
@@ -244,7 +247,7 @@ class AutoGrader(
     }
 
     /**
-     * 按需评分兜底（后台单线程）：取图完成后 ensureScore（去重）→ 等结果 → 展示。
+     * 按需评分兜底（后台线程）：取图完成后 ensureScore（去重）→ 等结果 → 展示。
      * 与预评分共用 ensureScore/runScore，避免同一题并发评分；未预评分时行为与旧版一致。
      */
     private fun handleImageChange(fetched: ImagePipeline.FetchResult?, err: String?, cfg: Config, groupKey: String) {
@@ -259,7 +262,7 @@ class AutoGrader(
     /**
      * 预评分入口：图片下载缓存完成（网络驱动，不等页面显示/轮询；对齐扩展 logRequest 的
      * responseReceived→aiHook）。按 base path 分组统计已缓存切片，组内切片数 ≥ 图片数量才
-     * 合并评分（镜像扩展 matched.length >= count）。在 WebView 请求线程回调，切到 executor 串行。
+     * 合并评分（镜像扩展 matched.length >= count）。在 WebView 请求线程回调，切到 executor 执行。
      */
     private fun onSliceCached(url: String) {
         // 只对题目图片 URL 预评分（对齐扩展 logUrls：排除页面 logo/图标等非题目图，避免误评分扣费）
@@ -309,7 +312,7 @@ class AutoGrader(
 
     /**
      * 去重评分：groupKey 已在评分/已评/已失败待展示 → 返回现有；否则新建 PreScore 并跑 markImage
-     * （阻塞单线程，对齐扩展 aiHook 的 urlResultMap 去重）。失败结果也先保留到首次展示，
+     * （阻塞当前工作线程，对齐扩展 aiHook 的 urlResultMap 去重）。失败结果也先保留到首次展示，
      * 避免用户翻到该题时立刻重复请求（对齐扩展 awaitResult 捕获后删除）。
      */
     private fun ensureScore(groupKey: String, fetched: ImagePipeline.FetchResult, cfg: Config): PreScore {
@@ -397,7 +400,7 @@ class AutoGrader(
     }
 
     /**
-     * 等待评分结果并展示（后台单线程）：预评分命中（可能还在评分中）或按需评分后都走这里；
+     * 等待评分结果并展示（后台线程）：预评分命中（可能还在评分中）或按需评分后都走这里；
      * 对齐 content.ts 命中 urlResultMap 后：同步 lastMarkRecordId → 随机延迟 → showAiResult。
      */
     private fun awaitAndDisplay(pre: PreScore) {
