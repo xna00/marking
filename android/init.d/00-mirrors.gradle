@@ -1,0 +1,57 @@
+// 国内 Maven 镜像（Gradle init script）——lattice 专用：阿里云优先，腾讯兜底。
+// 腾讯 maven-public 会突发返回 514 Frequency Capped（限流），故阿里云前置。
+// 用法: 挂到 $GRADLE_USER_HOME/init.d/00-mirrors.gradle
+//
+// 策略:
+//   - settings 层（pluginManagement / dependencyResolutionManagement）无条件前置镜像，
+//     上游脚本随后追加的 google()/mavenCentral()/gradlePluginPortal() 自动变成 fallback。
+//   - 工程层仓库在 projectsEvaluated 里前置（此时脚本已声明完毕）。若工程启用了
+//     FAIL_ON_PROJECT_REPOS，add 会抛异常，直接忽略（那种工程走 settings 层镜像）。
+//   - 镜像缺件时自动回落到上游仓库。
+
+def MIRRORS = [
+    'https://maven.aliyun.com/repository/google',
+    'https://maven.aliyun.com/repository/public',
+    'https://maven.aliyun.com/repository/gradle-plugin',
+    'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/',
+]
+
+def addMirrors = { handler ->
+    // jitpack 没有国内镜像；腾讯 public 会代理它的 POM 却不代理 AAR，
+    // 而 Gradle 6+ 要求「元数据和构件来自同一个仓库」，所以必须让 com.github.*
+    // 直接命中 jitpack（内容过滤，其他 group 不受影响）。
+    handler.maven { repo ->
+        repo.name = "cnJitpack"
+        repo.url = "https://jitpack.io"
+        repo.content { c -> c.includeGroupByRegex "com\\.github\\..*" }
+    }
+    MIRRORS.eachWithIndex { u, i ->
+        handler.maven { repo ->
+            repo.name = "cnMirror${i}"
+            repo.url = u
+        }
+    }
+}
+
+def prefer = { handler ->
+    def existing = new ArrayList(handler)
+    if (existing.isEmpty()) {
+        addMirrors(handler)
+        return
+    }
+    handler.clear()
+    addMirrors(handler)
+    existing.each { r -> handler.add(r) }
+}
+
+beforeSettings { s ->
+    addMirrors(s.pluginManagement.repositories)
+    addMirrors(s.dependencyResolutionManagement.repositories)
+}
+
+gradle.projectsEvaluated {
+    gradle.rootProject.allprojects { p ->
+        try { prefer(p.buildscript.repositories) } catch (Throwable ignored) {}
+        try { prefer(p.repositories) } catch (Throwable ignored) {}
+    }
+}

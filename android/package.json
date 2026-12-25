@@ -1,0 +1,12 @@
+{
+  "name": "@marking/android",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck:api": "node scripts/check-api-types.ts && tsc --noEmit -p tsconfig.api-contract.json",
+    "typecheck": "npm run typecheck:api && tsc -p tsconfig.json",
+    "build": "npm run typecheck && bash ../scripts/build.sh",
+    "build:debug": "npm run typecheck && bash ../scripts/build.sh debug"
+  }
+}

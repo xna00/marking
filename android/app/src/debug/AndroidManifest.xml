@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- debug 构建专属：注册 JS 注入 receiver（对外暴露任意 JS 执行，仅限 debug）。
+     release 不包含此文件，无该入口。 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name=".DebugJsReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="top.xna00.marking.DEBUG_JS" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

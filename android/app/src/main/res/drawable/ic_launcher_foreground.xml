@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 白色对勾：主体约 36x36 居中（48-12 到 48+24），落在 66dp 安全区内，四周留 padding。
+         由 icon128.svg 对勾路径缩放约 0.36 并平移居中：原 (32,32)-(96,96) → 缩 0.36 → (11.5,11.5)-(34.6,34.6) → 平移 +36.5 → (48,48)-(71,71)。 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34.5 34.5L73.5 73.5M73.5 73.5L73.5 53M73.5 73.5L53 73.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug 版图标背景：蓝色（覆盖 main 的绿色 #4CAF50），与 Release 区分，便于桌面辨认。
+     Release 用 main/res 的绿色背景；minSdk 29 仅 adaptive icon，覆盖 drawable 即生效。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#2196F3" />
+</shape>

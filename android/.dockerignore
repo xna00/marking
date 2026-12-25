@@ -1,0 +1,6 @@
+# 构建镜像 build context 排除项（android/ 下的非源码/大目录）
+build/
+.gradle/
+.kotlin/
+keystore/
+local.properties

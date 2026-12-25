@@ -34,7 +34,8 @@
     "server",
     "api",
     "extension",
-    "doc"
+    "doc",
+    "android"
   ],
   "devDependencies": {
     "esbuild": "^0.27.2",

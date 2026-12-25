@@ -2,6 +2,7 @@ dist
 node_modules
 .vscode
 *.js
+!android/app/src/main/assets/content.js
 *.local.*
 key.pem
 .env
