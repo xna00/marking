@@ -37,8 +37,8 @@ android {
         //   - versionName：展示用，YYYYMMDD.HHMM，与 versionCode 取同一时刻成对生成。
         //   - 发版 = 手动递增这两行 + push（CI 构建 update.json 带新 versionCode，手机端
         //     UpdateChecker 按 versionCode 比较触发应用内更新；versionCode 不变则不提示）。
-        versionCode = 1798171090
-        versionName = '20261225.1158'
+        versionCode = 1798178393
+        versionName = '20261225.1359'
     }
 
     buildTypes {
