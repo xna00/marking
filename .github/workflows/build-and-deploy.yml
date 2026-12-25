@@ -66,8 +66,28 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Restore Android keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            mkdir -p android/keystore
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/keystore/marking.jks
+            test -s android/keystore/marking.jks
+            echo "Restored android/keystore/marking.jks"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 unavailable (fork PR), using debug signing"
+          else
+            echo "::error::Missing secret ANDROID_KEYSTORE_BASE64"
+            exit 1
+          fi
+
       # 全链路：typecheck + web(extension/doc) + android APK + postbuild(web 产物)
       - name: Build project
+        env:
+          MARKING_STORE_PASSWORD: ${{ secrets.MARKING_STORE_PASSWORD }}
+          MARKING_KEY_ALIAS: ${{ secrets.MARKING_KEY_ALIAS }}
+          MARKING_KEY_PASSWORD: ${{ secrets.MARKING_KEY_PASSWORD }}
         run: npm run build
 
       - name: Upload APK artifact
