@@ -527,6 +527,14 @@ private fun NavDrawerContent(currentUrl: String, onSelect: (String) -> Unit) {
                 onClick = { onSelect(entry.url) },
             )
         }
+        // 底部显示 App 版本号，方便反馈问题定位（对齐 DrawerPanel 诊断信息里的 BuildConfig.VERSION_NAME）。
+        Box(modifier = Modifier.weight(1f))
+        Text(
+            "版本号 ${BuildConfig.VERSION_NAME}",
+            color = ComposeColor(0xFF999999),
+            fontSize = 11.sp,
+            modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+        )
     }
 }
 
